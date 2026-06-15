@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>仕入れ上限計算ツール</title>
+<style>
+:root{
+  --primary:#2563eb;--primary-dark:#1d4ed8;
+  --success:#16a34a;--danger:#dc2626;--warning:#d97706;
+  --bg:#f1f5f9;--card:#ffffff;--border:#e2e8f0;
+  --text:#1e293b;--muted:#64748b;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* ヘッダー */
+.header{background:var(--primary);color:#fff;padding:14px 24px;box-shadow:0 2px 8px rgba(0,0,0,.15);}
+.header h1{font-size:1.15rem;font-weight:700;}
+.header p{font-size:.75rem;opacity:.8;margin-top:2px;}
+
+.main{padding:20px;max-width:700px;margin:0 auto;display:flex;flex-direction:column;gap:14px;}
+
+/* カード */
+.card{background:var(--card);border-radius:12px;padding:20px 22px;box-shadow:0 1px 4px rgba(0,0,0,.07);border:1px solid var(--border);}
+.card-title{font-size:.88rem;font-weight:700;margin-bottom:14px;color:var(--text);display:flex;align-items:center;gap:6px;}
+
+/* フォーム */
+.form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;}
+.form-group:last-child{margin-bottom:0;}
+label{font-size:.72rem;font-weight:700;color:var(--muted);}
+input[type=number],input[type=text],select{
+  padding:9px 12px;border:1px solid var(--border);border-radius:7px;
+  font-size:.9rem;color:var(--text);width:100%;transition:border-color .15s;background:#fff;
+}
+input:focus,select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+.yen-wrap{position:relative;}
+.yen-wrap input{padding-left:26px;}
+.yen-wrap::before{content:'¥';position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.88rem;pointer-events:none;}
+
+/* トグルボタン */
+.toggle{display:flex;border-radius:8px;overflow:hidden;border:1px solid var(--border);width:fit-content;}
+.toggle-btn{padding:7px 20px;border:none;font-size:.82rem;font-weight:700;cursor:pointer;background:#fff;color:var(--muted);transition:all .15s;}
+.toggle-btn.active{background:var(--primary);color:#fff;}
+
+/* 商品名+検索 */
+.memo-row{display:flex;gap:8px;align-items:flex-end;}
+.memo-row input{flex:1;}
+.btn-search{padding:9px 13px;border:none;border-radius:7px;background:#eff6ff;color:var(--primary);font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s;}
+.btn-search:hover{background:#dbeafe;}
+
+/* 折りたたみ */
+.detail-toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.8rem;font-weight:700;color:var(--primary);background:none;border:none;padding:0;margin-bottom:2px;}
+.detail-toggle .arrow{transition:transform .2s;display:inline-block;}
+.detail-toggle.open .arrow{transform:rotate(90deg);}
+.detail-body{display:none;padding-top:12px;border-top:1px solid var(--border);margin-top:10px;}
+.detail-body.open{display:block;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* コンディション表示 */
+.cond-note{font-size:.7rem;color:var(--muted);margin-top:3px;}
+
+/* 結果 */
+.result-main{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;border-radius:12px;padding:20px 22px;margin-bottom:12px;}
+.result-main-label{font-size:.72rem;opacity:.75;font-weight:700;text-transform:uppercase;margin-bottom:4px;}
+.result-main-val{font-size:2.2rem;font-weight:800;letter-spacing:-.5px;}
+.result-main-sub{font-size:.8rem;opacity:.8;margin-top:4px;}
+.result-main-lot{font-size:1.05rem;font-weight:700;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.25);}
+
+.result-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.result-card{border-radius:10px;padding:14px 16px;border:1px solid var(--border);}
+.result-card.green{background:#f0fdf4;border-color:#86efac;}
+.result-card.orange{background:#fffbeb;border-color:#fcd34d;}
+.result-card.red{background:#fff1f2;border-color:#fca5a5;}
+.result-card.gray{background:#f8fafc;}
+.rc-label{font-size:.68rem;font-weight:700;color:var(--muted);margin-bottom:4px;}
+.rc-val{font-size:1.2rem;font-weight:800;}
+.rc-sub{font-size:.7rem;color:var(--muted);margin-top:2px;}
+
+/* シナリオ比較 */
+.scenario-tabs{display:flex;gap:0;border-radius:8px;overflow:hidden;border:1px solid var(--border);margin-bottom:12px;}
+.sc-tab{flex:1;padding:7px;border:none;font-size:.78rem;font-weight:700;cursor:pointer;background:#fff;color:var(--muted);transition:all .15s;text-align:center;}
+.sc-tab.active{background:var(--primary);color:#fff;}
+.scenario-result{background:#f8fafc;border-radius:8px;padding:12px 16px;font-size:.82rem;}
+.sc-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;}
+.sc-key{color:var(--muted);font-weight:600;}
+.sc-val{font-weight:700;}
+
+/* 計算式 */
+.formula{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px 14px;font-size:.76rem;color:#1e40af;line-height:1.8;}
+.formula code{background:#dbeafe;padding:1px 5px;border-radius:3px;font-family:monospace;}
+
+/* 利益率テーブル */
+.rate-table{width:100%;border-collapse:collapse;font-size:.8rem;}
+.rate-table th{background:#f1f5f9;padding:7px 10px;text-align:left;font-size:.7rem;font-weight:700;color:var(--muted);}
+.rate-table td{padding:7px 10px;border-bottom:1px solid var(--border);}
+.rate-table tr.target-row td{background:#f0fdf4;font-weight:700;}
+.rate-table tr:last-child td{border-bottom:none;}
+
+/* 履歴 */
+.hist-item{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);gap:8px;}
+.hist-item:last-child{border-bottom:none;}
+.hist-tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:3px;}
+.tag{font-size:.65rem;padding:1px 7px;border-radius:10px;font-weight:700;}
+.tag-online{background:#dbeafe;color:#1d4ed8;}
+.tag-store{background:#dcfce7;color:#15803d;}
+.tag-lot{background:#fef3c7;color:#92400e;}
+.hist-main{font-size:.82rem;font-weight:700;}
+.hist-sub{font-size:.72rem;color:var(--muted);margin-top:2px;}
+.del-btn{border:none;background:none;color:var(--muted);cursor:pointer;font-size:.9rem;padding:2px 5px;flex-shrink:0;}
+.del-btn:hover{color:var(--danger);}
+.empty-hist{color:var(--muted);font-size:.82rem;text-align:center;padding:16px 0;}
+
+/* ボタン */
+.btn{padding:9px 16px;border:none;border-radius:7px;cursor:pointer;font-size:.85rem;font-weight:700;transition:all .15s;}
+.btn-primary{background:var(--primary);color:#fff;width:100%;margin-top:10px;}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn-secondary{background:#e2e8f0;color:var(--text);}
+.btn-secondary:hover{background:#cbd5e1;}
+.btn-reset{background:none;border:1px solid var(--border);color:var(--muted);font-size:.78rem;padding:5px 12px;border-radius:6px;cursor:pointer;}
+.btn-reset:hover{background:#f1f5f9;}
+
+.hidden{display:none!important;}
+@media(max-width:480px){.result-row,.form-row{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🔢 仕入れ上限計算ツール</h1>
+  <p>仕入れ前に上限額をサッと確認</p>
+</div>
+
+<div class="main">
+
+  <!-- ① 基本入力 -->
+  <div class="card">
+    <div class="card-title">⚙️ 基本入力</div>
+
+    <!-- 仕入れ方法 -->
+    <div class="form-group">
+      <label>仕入れ方法</label>
+      <div class="toggle">
+        <button class="toggle-btn active" id="btnOnline" onclick="setSource('online')">🌐 オンライン（送料あり）</button>
+        <button class="toggle-btn" id="btnStore" onclick="setSource('store')">🏪 店舗（送料なし）</button>
+      </div>
+    </div>
+
+    <!-- 商品名メモ + 検索 -->
+    <div class="form-group">
+      <label>商品名メモ（任意）</label>
+      <div class="memo-row">
+        <input type="text" id="itemMemo" placeholder="例: COACH シグネチャー バッグ" oninput="updateSearchLink()">
+        <button class="btn-search" onclick="openMercari()">🔍 メルカリ相場</button>
+      </div>
+    </div>
+
+    <!-- ロット点数 -->
+    <div class="form-group">
+      <label>ロット点数</label>
+      <input type="number" id="lotCount" value="1" min="1" max="99" step="1" oninput="calc()" style="width:100px">
+    </div>
+
+    <!-- 想定売価 -->
+    <div class="form-group">
+      <label>想定売価（円）</label>
+      <div class="yen-wrap">
+        <input type="number" id="sellPrice" placeholder="例: 15000" min="0" step="100" oninput="calc()">
+      </div>
+    </div>
+
+    <!-- 仕入れ送料（オンラインのみ） -->
+    <div class="form-group" id="purchaseShipGroup">
+      <label>仕入れ送料（円）</label>
+      <div class="toggle" style="margin-bottom:7px">
+        <button class="toggle-btn active" id="btnStd" onclick="setSize('std')">標準（¥1,500目安）</button>
+        <button class="toggle-btn" id="btnLrg" onclick="setSize('lrg')">大型（¥2,500目安）</button>
+      </div>
+      <div class="yen-wrap">
+        <input type="number" id="purchaseShip" value="1500" min="0" step="100" oninput="calc()">
+      </div>
+    </div>
+
+    <!-- リセット -->
+    <div style="display:flex;justify-content:flex-end;margin-top:4px">
+      <button class="btn-reset" onclick="resetForm()">↺ リセット</button>
+    </div>
+  </div>
+
+  <!-- ② 詳細設定（折りたたみ） -->
+  <div class="card">
+    <button class="detail-toggle" id="detailToggle" onclick="toggleDetail()">
+      <span class="arrow">▶</span> 詳細設定（手数料・コンディション・送料・外注費）
+    </button>
+    <div class="detail-body" id="detailBody">
+      <div class="form-row">
+        <div class="form-group">
+          <label>プラットフォーム手数料</label>
+          <select id="feeSel" onchange="calc()">
+            <option value="0.1">メルカリ（10%）</option>
+            <option value="0.088">ヤフオク（8.8%）</option>
+            <option value="0.06">ラクマ（6%）</option>
+            <option value="0.1">PayPayフリマ（10%）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>コンディション（売価補正）</label>
+          <select id="condSel" onchange="calc()">
+            <option value="1.00">N：新品・未使用（×1.00）</option>
+            <option value="0.95">A：未使用に近い（×0.95）</option>
+            <option value="0.85" selected>B：目立った傷なし（×0.85）</option>
+            <option value="0.75">C：やや使用感あり（×0.75）</option>
+            <option value="0.60">D：傷・汚れあり（×0.60）</option>
+            <option value="0.45">E：目立つダメージ（×0.45）</option>
+            <option value="0.30">F：ジャンク（×0.30）</option>
+          </select>
+          <div class="cond-note" id="condNote">補正後売価: −</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>発送送料（円）</label>
+          <div class="yen-wrap">
+            <input type="number" id="shipCost" value="0" min="0" step="50" oninput="calc()">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>外注費（円）<span style="font-weight:400;font-size:.68rem"> ※クリーニング等</span></label>
+          <div class="yen-wrap">
+            <input type="number" id="otherCost" value="0" min="0" step="100" oninput="calc()">
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>目標利益率（%）</label>
+        <input type="number" id="targetRate" value="25" min="0" max="80" step="1" oninput="calc()" style="width:100px">
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ 結果 -->
+  <div id="resultArea" class="hidden">
+
+    <!-- メイン結果 -->
+    <div class="result-main" id="resultMain">
+      <div class="result-main-label">仕入れ上限額（1点あたり）</div>
+      <div class="result-main-val" id="rLimit">−</div>
+      <div class="result-main-sub" id="rSub">この金額以下で仕入れること</div>
+      <div class="result-main-lot hidden" id="rLot"></div>
+    </div>
+
+    <!-- 利益・利益率 -->
+    <div class="result-row">
+      <div class="result-card" id="rcProfit">
+        <div class="rc-label">手取り利益（1点）</div>
+        <div class="rc-val" id="rProfit">−</div>
+        <div class="rc-sub" id="rRate">利益率: −</div>
+      </div>
+      <div class="result-card gray">
+        <div class="rc-label">補正後売価</div>
+        <div class="rc-val" id="rAdjSell">−</div>
+        <div class="rc-sub" id="rAdjNote">−</div>
+      </div>
+    </div>
+
+    <!-- シナリオ比較 -->
+    <div class="card" style="padding:16px 18px;">
+      <div class="card-title" style="margin-bottom:10px">📊 シナリオ比較</div>
+      <div class="scenario-tabs">
+        <button class="sc-tab active" onclick="setSc(0)">🐂 強気<br><span style="font-size:.65rem;font-weight:400">売価+20%</span></button>
+        <button class="sc-tab" onclick="setSc(1)">📊 中央<br><span style="font-size:.65rem;font-weight:400">相場通り</span></button>
+        <button class="sc-tab" onclick="setSc(2)">🛡️ 保守<br><span style="font-size:.65rem;font-weight:400">売価-20%</span></button>
+      </div>
+      <div class="scenario-result" id="scResult"></div>
+    </div>
+
+    <!-- 計算式 -->
+    <div class="card" style="padding:16px 18px;">
+      <div class="card-title" style="margin-bottom:8px">📐 計算式</div>
+      <div class="formula" id="formulaBox"></div>
+    </div>
+
+    <!-- 利益率別一覧 -->
+    <div class="card" style="padding:16px 18px;">
+      <div class="card-title" style="margin-bottom:8px">📋 利益率別 上限一覧</div>
+      <table class="rate-table">
+        <thead><tr>
+          <th>目標利益率</th>
+          <th style="text-align:right">上限（1点）</th>
+          <th style="text-align:right">合計上限</th>
+          <th style="text-align:right">利益（1点）</th>
+        </tr></thead>
+        <tbody id="rateBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- ④ 履歴 -->
+  <div class="card">
+    <div class="card-title">
+      📝 計算履歴
+      <button class="btn-reset" style="margin-left:auto" onclick="clearHistory()">全削除</button>
+    </div>
+    <div id="historyList"><div class="empty-hist">履歴なし</div></div>
+    <button class="btn btn-primary" onclick="addHistory()">📌 今の計算を履歴に追加</button>
+  </div>
+
+  <!-- 注意書き -->
+  <div style="font-size:.72rem;color:var(--muted);line-height:1.7;padding:10px 14px;background:#f8fafc;border-radius:8px;border-left:3px solid var(--border);">
+    ※ コンディション係数は目安です。実際の状態・相場を確認して調整してください。<br>
+    ※ メルカリ相場検索は「売り切れ」商品を検索します（相場確認用）。<br>
+    ※ 手数料率は変更になる場合があります。
+  </div>
+
+</div><!-- /main -->
+
+<script>
+let source = 'online'; // online | store
+let size   = 'std';
+let scIdx  = 0; // 0=強気 1=中央 2=保守
+let history = JSON.parse(localStorage.getItem('siire-history') || '[]');
+let lastCalc = null;
+
+// ── ユーティリティ ─────────────────────────────
+function $(id){ return document.getElementById(id); }
+function fmY(n){ return (n==null||isNaN(n))?'−':'¥'+Math.round(n).toLocaleString(); }
+function fv(id){ return parseFloat($(id).value)||0; }
+
+// ── 仕入れ方法切替 ─────────────────────────────
+function setSource(s){
+  source = s;
+  $('btnOnline').classList.toggle('active', s==='online');
+  $('btnStore').classList.toggle('active',  s==='store');
+  $('purchaseShipGroup').style.display = s==='online' ? '' : 'none';
+  calc();
+}
+
+// ── サイズ切替 ─────────────────────────────────
+function setSize(s){
+  size = s;
+  $('btnStd').classList.toggle('active', s==='std');
+  $('btnLrg').classList.toggle('active', s==='lrg');
+  $('purchaseShip').value = s==='std' ? 1500 : 2500;
+  calc();
+}
+
+// ── 詳細設定トグル ─────────────────────────────
+function toggleDetail(){
+  const t = $('detailToggle'), b = $('detailBody');
+  t.classList.toggle('open');
+  b.classList.toggle('open');
+}
+
+// ── メルカリ検索 ───────────────────────────────
+function updateSearchLink(){}
+function openMercari(){
+  const kw = $('itemMemo').value.trim();
+  if(!kw){ alert('商品名メモを入力してください'); return; }
+  const url = `https://jp.mercari.com/search?keyword=${encodeURIComponent(kw)}&status=sold_out`;
+  window.open(url, '_blank');
+}
+
+// ── リセット ────────────────────────────────────
+function resetForm(){
+  $('sellPrice').value='';
+  $('itemMemo').value='';
+  $('lotCount').value=1;
+  $('shipCost').value=0;
+  $('otherCost').value=0;
+  $('targetRate').value=25;
+  $('feeSel').selectedIndex=0;
+  $('condSel').value='0.85';
+  setSource('online');
+  setSize('std');
+  $('resultArea').classList.add('hidden');
+  $('condNote').textContent='補正後売価: −';
+  lastCalc = null;
+}
+
+// ── シナリオ ────────────────────────────────────
+const SC_RATE  = [1.2, 1.0, 0.8];
+const SC_LABEL = ['強気（+20%）','中央（相場通り）','保守（-20%）'];
+function setSc(i){ scIdx=i; document.querySelectorAll('.sc-tab').forEach((t,j)=>t.classList.toggle('active',j===i)); renderSc(); }
+
+// ── メイン計算 ──────────────────────────────────
+function calcCore(adjSell, fee, pShip, ship, other, targetR){
+  // adjSell: コンディション補正後の売価
+  const received  = adjSell * (1 - fee);            // 手取り売上
+  const totalCost = pShip + ship + other;            // 諸費用合計（仕入れ送料除く）
+  const limit     = Math.floor(received - totalCost - adjSell * (targetR/100));
+  const profitAtLimit = received - Math.max(limit,0) - totalCost;
+  const rateAtLimit   = adjSell > 0 ? profitAtLimit / adjSell * 100 : 0;
+  return { limit: Math.max(limit,0), received, profit: profitAtLimit, rate: rateAtLimit };
+}
+
+function calc(){
+  const sell = fv('sellPrice');
+  if(!sell){ $('resultArea').classList.add('hidden'); $('condNote').textContent='補正後売価: −'; return; }
+
+  const cond    = parseFloat($('condSel').value) || 0.85;
+  const fee     = parseFloat($('feeSel').value)  || 0.1;
+  const lot     = Math.max(parseInt($('lotCount').value)||1, 1);
+  const pShip   = source==='online' ? fv('purchaseShip') : 0;
+  const ship    = fv('shipCost');
+  const other   = fv('otherCost');
+  const targetR = fv('targetRate') || 25;
+
+  const adjSell = Math.round(sell * cond);
+  $('condNote').textContent = cond===1 ? '補正なし' : `補正後売価: ¥${adjSell.toLocaleString()}（×${cond.toFixed(2)}）`;
+
+  const core = calcCore(adjSell, fee, pShip, ship, other, targetR);
+
+  // 保存
+  lastCalc = { sell, adjSell, cond, fee, lot, pShip, ship, other, targetR, ...core };
+
+  // 結果エリア表示
+  $('resultArea').classList.remove('hidden');
+
+  // メイン
+  $('rLimit').textContent = fmY(core.limit);
+  $('rSub').textContent   = source==='online' ? `仕入れ送料込み上限 / 目標利益率 ${targetR}%` : `店舗仕入れ（送料なし）/ 目標利益率 ${targetR}%`;
+  if(lot > 1){
+    $('rLot').classList.remove('hidden');
+    $('rLot').textContent = `合計上限（${lot}点）: ${fmY(core.limit * lot)}`;
+  } else {
+    $('rLot').classList.add('hidden');
+  }
+
+  // 利益カード
+  const isGood = core.rate >= targetR;
+  $('rcProfit').className = `result-card ${isGood?'green':core.rate>=0?'orange':'red'}`;
+  $('rProfit').textContent = fmY(core.profit);
+  $('rProfit').style.color = core.profit>=0?'#15803d':'#dc2626';
+  $('rRate').textContent   = `利益率: ${core.rate.toFixed(1)}%`;
+
+  // 補正売価カード
+  $('rAdjSell').textContent = fmY(adjSell);
+  $('rAdjNote').textContent  = cond===1 ? 'コンディション補正なし' : `元売価 ¥${sell.toLocaleString()} × ${cond.toFixed(2)}`;
+
+  // 計算式
+  const feeAmt = Math.round(adjSell * fee);
+  $('formulaBox').innerHTML =
+    `<strong>仕入れ上限 = 補正売価 × (1 − 手数料率) − 諸費用 − 目標利益額</strong><br>` +
+    `= ¥${adjSell.toLocaleString()} × ${((1-fee)*100).toFixed(1)}% − ¥${(pShip+ship+other).toLocaleString()} − ¥${Math.round(adjSell*targetR/100).toLocaleString()}<br>` +
+    `= <code>${fmY(core.limit)}</code>（手数料 ¥${feeAmt.toLocaleString()} / 手取り ¥${Math.round(core.received).toLocaleString()}）`;
+
+  // 利益率別テーブル
+  const rates = [40,35,30,25,20,15,10];
+  $('rateBody').innerHTML = rates.map(r => {
+    const c = calcCore(adjSell, fee, pShip, ship, other, r);
+    const isTarget = r === Math.round(targetR);
+    const pColor = c.profit>=0?'#15803d':'#dc2626';
+    return `<tr class="${isTarget?'target-row':''}">
+      <td>${r}%${isTarget?' ← 目標':''}</td>
+      <td style="text-align:right">${c.limit>0?fmY(c.limit):'仕入れ不可'}</td>
+      <td style="text-align:right">${lot>1&&c.limit>0?fmY(c.limit*lot):'-'}</td>
+      <td style="text-align:right;color:${pColor}">${fmY(c.profit)}</td>
+    </tr>`;
+  }).join('');
+
+  renderSc();
+}
+
+function renderSc(){
+  if(!lastCalc){ return; }
+  const { adjSell, fee, pShip, ship, other, targetR, lot } = lastCalc;
+  const scSell  = Math.round(adjSell * SC_RATE[scIdx]);
+  const scCore  = calcCore(scSell, fee, pShip, ship, other, targetR);
+  const pColor  = scCore.profit>=0?'#15803d':'#dc2626';
+  $('scResult').innerHTML = `
+    <div class="sc-row"><span class="sc-key">シナリオ売価</span><span class="sc-val">${fmY(scSell)}</span></div>
+    <div class="sc-row"><span class="sc-key">仕入れ上限（1点）</span><span class="sc-val" style="color:var(--primary)">${scCore.limit>0?fmY(scCore.limit):'仕入れ不可'}</span></div>
+    ${lot>1?`<div class="sc-row"><span class="sc-key">合計上限（${lot}点）</span><span class="sc-val" style="color:var(--primary)">${scCore.limit>0?fmY(scCore.limit*lot):'−'}</span></div>`:''}
+    <div class="sc-row"><span class="sc-key">利益（1点）</span><span class="sc-val" style="color:${pColor}">${fmY(scCore.profit)}</span></div>
+    <div class="sc-row"><span class="sc-key">利益率</span><span class="sc-val" style="color:${pColor}">${scCore.rate.toFixed(1)}%</span></div>
+  `;
+}
+
+// ── 履歴 ────────────────────────────────────────
+function addHistory(){
+  if(!lastCalc){ alert('まず計算してください'); return; }
+  const { sell, adjSell, cond, fee, lot, pShip, ship, other, targetR, limit, profit, rate } = lastCalc;
+  const memo = $('itemMemo').value.trim() || '（メモなし）';
+  const feeLabel = fee===0.1?'メルカリ':fee===0.088?'ヤフオク':fee===0.06?'ラクマ':'手数料'+Math.round(fee*100)+'%';
+  history.unshift({
+    memo, source, lot, sell, adjSell, cond, limit, profit, rate, targetR,
+    feeLabel, ts: new Date().toLocaleString('ja')
+  });
+  if(history.length > 30) history.pop();
+  localStorage.setItem('siire-history', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory(){
+  if(!history.length){ $('historyList').innerHTML='<div class="empty-hist">履歴なし</div>'; return; }
+  $('historyList').innerHTML = history.map((h,i) => {
+    const pColor = h.profit>=0?'#16a34a':'#dc2626';
+    const lotTag = h.lot>1 ? `<span class="tag tag-lot">${h.lot}点ロット</span>` : '';
+    const srcTag = h.source==='online'?'<span class="tag tag-online">オンライン</span>':'<span class="tag tag-store">店舗</span>';
+    const condLabel = {1:'N',0.95:'A',0.85:'B',0.75:'C',0.60:'D',0.45:'E',0.30:'F'}[h.cond]||'';
+    return `<div class="hist-item">
+      <div style="flex:1;min-width:0">
+        <div class="hist-tags">${srcTag}${lotTag}${condLabel?`<span class="tag" style="background:#f1f5f9;color:#475569">コンディション${condLabel}</span>`:''}</div>
+        <div class="hist-main">${h.memo}</div>
+        <div class="hist-sub">
+          売価 ¥${h.sell.toLocaleString()}${h.cond<1?' → 補正後 ¥'+h.adjSell.toLocaleString():''} ／ 
+          上限 <strong style="color:var(--primary)">¥${h.limit.toLocaleString()}</strong>
+          ${h.lot>1?' / 合計 ¥'+(h.limit*h.lot).toLocaleString()+'':''}<br>
+          利益 <span style="color:${pColor}">¥${Math.round(h.profit).toLocaleString()}（${h.rate.toFixed(1)}%）</span> ／
+          目標 ${h.targetR}% ／ ${h.feeLabel} ／ ${h.ts}
+        </div>
+      </div>
+      <button class="del-btn" onclick="delHistory(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function delHistory(i){ history.splice(i,1); localStorage.setItem('siire-history',JSON.stringify(history)); renderHistory(); }
+function clearHistory(){ if(confirm('履歴をすべて削除しますか？')){ history=[]; localStorage.setItem('siire-history','[]'); renderHistory(); } }
+
+// ── 初期化 ──────────────────────────────────────
+renderHistory();
+</script>
+</body>
+</html>

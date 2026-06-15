@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>せどり仕入れ台帳</title>
+<style>
+:root {
+  --primary: #2563eb; --primary-dark: #1d4ed8;
+  --success: #16a34a; --danger: #dc2626; --warning: #d97706;
+  --bg: #f1f5f9; --card: #ffffff; --border: #e2e8f0;
+  --text: #1e293b; --muted: #64748b;
+  --zebra: #f8fafc;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.header{background:var(--primary);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.15);}
+.header h1{font-size:1.3rem;font-weight:700;}
+.header-btns{display:flex;gap:10px;flex-wrap:wrap;}
+.btn{padding:7px 14px;border:none;border-radius:6px;cursor:pointer;font-size:.85rem;font-weight:600;transition:all .15s;}
+.btn-white{background:#fff;color:var(--primary);}
+.btn-white:hover{background:#eff6ff;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn-success{background:var(--success);color:#fff;}
+.btn-success:hover{background:#15803d;}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-danger:hover{background:#b91c1c;}
+.btn-secondary{background:#e2e8f0;color:var(--text);}
+.btn-secondary:hover{background:#cbd5e1;}
+.btn-sm{padding:3px 9px;font-size:.75rem;}
+.main{padding:20px;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:18px;}
+.stat-card{background:var(--card);border-radius:10px;padding:14px 18px;box-shadow:0 1px 3px rgba(0,0,0,.07);border:1px solid var(--border);}
+.stat-label{font-size:.7rem;color:var(--muted);font-weight:600;margin-bottom:5px;text-transform:uppercase;}
+.stat-value{font-size:1.35rem;font-weight:700;}
+.pos{color:var(--success);} .neg{color:var(--danger);}
+.filters{background:var(--card);border-radius:10px;padding:14px 18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.07);border:1px solid var(--border);display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;}
+.fg{display:flex;flex-direction:column;gap:3px;}
+.fl{font-size:.68rem;color:var(--muted);font-weight:700;text-transform:uppercase;}
+.fc{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:.85rem;color:var(--text);background:#fff;}
+.table-wrap{background:var(--card);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.07);border:1px solid var(--border);overflow:auto;max-height:65vh;}
+table{width:100%;border-collapse:collapse;font-size:.78rem;table-layout:auto;}
+thead{position:sticky;top:0;z-index:10;}
+th{background:#1e3a8a;color:#fff;padding:9px 11px;text-align:left;font-weight:600;white-space:nowrap;border-right:1px solid rgba(255,255,255,.1);cursor:pointer;user-select:none;}
+th:hover{background:#1e40af;}
+th .sort-icon{margin-left:4px;opacity:.6;font-style:normal;}
+th.sort-asc .sort-icon::after{content:'▲';}
+th.sort-desc .sort-icon::after{content:'▼';}
+th:not(.sort-asc):not(.sort-desc) .sort-icon::after{content:'⇅';font-size:.65rem;opacity:.4;}
+/* ゼブラ縞 */
+tbody tr:nth-child(odd) td{background:#ffffff;}
+tbody tr:nth-child(even) td{background:#d6e4f7;}
+tbody tr:hover td{background:#bdd4f5 !important;}
+td{padding:7px 11px;border-bottom:1px solid var(--border);border-right:1px solid #e8ecf2;white-space:nowrap;}
+tr:last-child td{border-bottom:none;}
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.68rem;font-weight:700;}
+.b-blue{background:#dbeafe;color:#1d4ed8;} .b-yellow{background:#fef3c7;color:#b45309;}
+.b-green{background:#dcfce7;color:#15803d;} .b-red{background:#fee2e2;color:#b91c1c;}
+.b-gray{background:#f1f5f9;color:#475569;}
+/* コンディションバッジ */
+.cond-N{background:#1e3a8a;color:#fff;}
+.cond-A{background:#dcfce7;color:#15803d;}
+.cond-B{background:#d1fae5;color:#065f46;}
+.cond-C{background:#fef9c3;color:#854d0e;}
+.cond-D{background:#ffedd5;color:#9a3412;}
+.cond-E{background:#fee2e2;color:#991b1b;}
+.cond-F{background:#f3f4f6;color:#374151;}
+.ph{color:var(--success);font-weight:700;} .pm{color:var(--warning);font-weight:600;} .pl{color:var(--danger);font-weight:600;}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal-bg.hidden{display:none;}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:960px;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.mh{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1;}
+.mh h2{font-size:1.05rem;font-weight:700;}
+.mb{padding:22px;}
+.mf{padding:14px 22px;border-bottom-left-radius:14px;border-bottom-right-radius:14px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:0;background:#fff;}
+.section-title{font-size:.82rem;font-weight:700;padding:10px 0 7px;border-bottom:2px solid var(--primary);margin-bottom:14px;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;}
+.form-group{display:flex;flex-direction:column;gap:3px;}
+.fw{grid-column:1/-1;}
+label{font-size:.72rem;font-weight:700;color:var(--muted);}
+label.req::after{content:' *';color:var(--danger);}
+input,select,textarea{padding:7px 11px;border:1px solid var(--border);border-radius:6px;font-size:.85rem;color:var(--text);width:100%;transition:border-color .15s;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+input[readonly]{background:#f8fafc;color:var(--muted);}
+.lot-banner{background:#eff6ff;border:1px solid #bfdbfe;border-radius:7px;padding:10px 14px;margin-bottom:14px;font-size:.78rem;color:#1e40af;}
+.xbtn{background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--muted);line-height:1;}
+.xbtn:hover{color:var(--text);}
+.empty{text-align:center;padding:50px;color:var(--muted);}
+.empty h3{margin-bottom:6px;}
+/* 手数料切替 */
+.fee-toggle{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.fee-toggle label{font-size:.72rem;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:3px;cursor:pointer;}
+.fee-toggle input[type=radio]{width:auto;cursor:pointer;}
+.fee-note{font-size:.65rem;color:var(--muted);margin-top:2px;}
+/* JSONモーダル */
+.json-area{width:100%;height:160px;font-size:.75rem;font-family:monospace;border:1px solid var(--border);border-radius:6px;padding:8px;resize:vertical;}
+/* 期間セレクター */
+.period-bar{background:var(--card);border-radius:10px;padding:12px 18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.07);border:1px solid var(--border);display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.period-bar .pl{font-size:.72rem;font-weight:700;color:var(--muted);white-space:nowrap;}
+.period-btn{padding:5px 13px;border:1px solid var(--border);border-radius:20px;font-size:.78rem;font-weight:600;cursor:pointer;background:#fff;color:var(--muted);transition:all .15s;}
+.period-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.period-sep{color:var(--border);font-size:1.1rem;}
+.period-label{font-size:.7rem;color:var(--muted);font-weight:700;background:#f1f5f9;padding:2px 8px;border-radius:10px;}
+/* 滞留日数バッジ */
+.days-ok{background:#dcfce7;color:#15803d;padding:2px 7px;border-radius:10px;font-size:.72rem;font-weight:700;}
+.days-warn{background:#fef9c3;color:#854d0e;padding:2px 7px;border-radius:10px;font-size:.72rem;font-weight:700;}
+.days-danger{background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:10px;font-size:.72rem;font-weight:700;}
+/* 分析モーダル */
+.ana-tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:18px;}
+.ana-tab{padding:8px 20px;font-size:.82rem;font-weight:700;cursor:pointer;border:none;background:none;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px;}
+.ana-tab.active{color:var(--primary);border-bottom-color:var(--primary);}
+.ana-panel{display:none;} .ana-panel.active{display:block;}
+.rank-table{width:100%;border-collapse:collapse;font-size:.8rem;}
+.rank-table th{background:#f1f5f9;padding:7px 12px;text-align:left;font-weight:700;color:var(--muted);font-size:.72rem;}
+.rank-table td{padding:8px 12px;border-bottom:1px solid var(--border);}
+.rank-table tr:last-child td{border-bottom:none;}
+.rank-table tr:hover td{background:#f8fafc;}
+/* 棒グラフ */
+.chart-wrap{overflow-x:auto;padding-bottom:8px;}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:180px;padding:0 4px;}
+.bar-col{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:48px;}
+.bar-group{display:flex;gap:2px;align-items:flex-end;width:100%;}
+.bar{border-radius:3px 3px 0 0;min-height:2px;transition:opacity .2s;cursor:default;}
+.bar:hover{opacity:.8;}
+.bar-label{font-size:.62rem;color:var(--muted);text-align:center;white-space:nowrap;}
+.bar-legend{display:flex;gap:14px;margin-top:10px;font-size:.72rem;}
+.bar-legend span{display:flex;align-items:center;gap:5px;}
+.bar-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;}
+/* 印刷 */
+@media print{
+  .header-btns,.filters,.period-bar,.modal-bg{display:none!important;}
+  .table-wrap{max-height:none!important;overflow:visible!important;}
+  body{background:#fff;}
+  .main{padding:0;}
+  th{background:#333!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  tbody tr:nth-child(even) td{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .btn-primary,.btn-danger{display:none;}
+}
+@media(max-width:768px){.main{padding:10px;}.filters{flex-direction:column;}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📦 せどり仕入れ台帳</h1>
+  <div class="header-btns">
+    <button class="btn btn-white" onclick="openAnalysis()">📊 分析</button>
+    <button class="btn btn-white" onclick="window.print()">🖨️ 印刷</button>
+    <button class="btn btn-white" onclick="exportCSV()">CSV出力</button>
+    <button class="btn btn-white" onclick="exportJSON()">JSONバックアップ</button>
+    <button class="btn btn-white" onclick="openImportModal()">JSONインポート</button>
+    <button class="btn btn-white" onclick="openModal()">＋ 新規追加</button>
+  </div>
+</div>
+
+<div class="main">
+  <!-- 期間セレクター -->
+  <div class="period-bar">
+    <span class="pl">集計期間：</span>
+    <button class="period-btn active" onclick="setPeriod('all')">全期間</button>
+    <span class="period-sep">|</span>
+    <span class="period-label">年次</span>
+    <div id="yearBtns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+    <span class="period-sep">|</span>
+    <span class="period-label">月次</span>
+    <select class="fc" id="periodYear" onchange="updateMonthBtns()" style="width:90px;padding:4px 8px;font-size:.8rem;">
+      <option value="">年を選択</option>
+    </select>
+    <div id="monthBtns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+  </div>
+
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div class="filters">
+    <div class="fg"><span class="fl">キーワード</span><input type="text" class="fc" id="fSearch" placeholder="商品名・ロット・メモ..." oninput="render()" style="width:180px"></div>
+    <div class="fg"><span class="fl">ステータス</span>
+      <select class="fc" id="fStatus" onchange="render()">
+        <option value="">すべて</option>
+        <option>仕入中</option><option>出品中</option><option>売却済</option><option>返品</option><option>廃棄</option>
+      </select>
+    </div>
+    <div class="fg"><span class="fl">カテゴリ</span>
+      <select class="fc" id="fCat" onchange="render()">
+        <option value="">すべて</option>
+        <optgroup label="バッグ・財布・小物">
+          <option>バッグ</option>
+          <option>財布・小物</option>
+          <option>ポーチ・ケース</option>
+        </optgroup>
+        <optgroup label="シューズ">
+          <option>スニーカー</option>
+          <option>パンプス・ヒール</option>
+          <option>ブーツ</option>
+          <option>サンダル</option>
+          <option>その他シューズ</option>
+        </optgroup>
+        <optgroup label="衣類">
+          <option>トップス</option>
+          <option>アウター・ジャケット</option>
+          <option>パンツ・スカート</option>
+          <option>ワンピース・スーツ</option>
+        </optgroup>
+        <optgroup label="アクセサリー・時計">
+          <option>時計</option>
+          <option>ジュエリー・アクセサリー</option>
+          <option>サングラス・メガネ</option>
+          <option>帽子・ベルト</option>
+        </optgroup>
+        <optgroup label="その他">
+          <option>家電・ガジェット</option>
+          <option>スポーツ・アウトドア</option>
+          <option>本・DVD・CD</option>
+          <option>おもちゃ・ゲーム</option>
+          <option>インテリア・雑貨</option>
+          <option>その他</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="fg"><span class="fl">ロット</span><input type="text" class="fc" id="fLot" placeholder="ロット番号..." oninput="render()" style="width:140px"></div>
+    <div class="fg"><span class="fl">仕入日(開始)</span><input type="date" class="fc" id="fFrom" onchange="render()"></div>
+    <div class="fg"><span class="fl">仕入日(終了)</span><input type="date" class="fc" id="fTo" onchange="render()"></div>
+    <div class="fg"><button class="btn btn-secondary btn-sm" onclick="clearFilters()" style="align-self:flex-end">リセット</button></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr id="theadRow">
+        <th style="cursor:default">操作</th>
+        <th onclick="sortBy('id')">ID<i class="sort-icon"></i></th>
+        <th onclick="sortBy('lot')">ロット<i class="sort-icon"></i></th>
+        <th onclick="sortBy('status')">ステータス<i class="sort-icon"></i></th>
+        <th onclick="sortBy('stayDays')">滞留日数<i class="sort-icon"></i></th>
+        <th onclick="sortBy('productName')">商品名<i class="sort-icon"></i></th>
+        <th onclick="sortBy('category')">カテゴリ<i class="sort-icon"></i></th>
+        <th onclick="sortBy('condition')">コンディション<i class="sort-icon"></i></th>
+        <th onclick="sortBy('supplier')">仕入先<i class="sort-icon"></i></th>
+        <th onclick="sortBy('purchaseDate')">仕入日<i class="sort-icon"></i></th>
+        <th onclick="sortBy('lotTotal')" style="text-align:right">ロット合計額<i class="sort-icon"></i></th>
+        <th onclick="sortBy('purchaseAmount')" style="text-align:right">仕入金額<i class="sort-icon"></i></th>
+        <th onclick="sortBy('purchaseShipping')" style="text-align:right">仕入送料<i class="sort-icon"></i></th>
+        <th onclick="sortBy('totalPurchaseCost')" style="text-align:right">仕入総額<i class="sort-icon"></i></th>
+        <th onclick="sortBy('saleDate')">売却日<i class="sort-icon"></i></th>
+        <th onclick="sortBy('saleMonth')">売却月<i class="sort-icon"></i></th>
+        <th onclick="sortBy('revenue')" style="text-align:right">売上<i class="sort-icon"></i></th>
+        <th onclick="sortBy('salesFee')" style="text-align:right">販売手数料<i class="sort-icon"></i></th>
+        <th onclick="sortBy('receivedAmount')" style="text-align:right">入金額<i class="sort-icon"></i></th>
+        <th onclick="sortBy('shippingCost')" style="text-align:right">発送送料<i class="sort-icon"></i></th>
+        <th onclick="sortBy('outsourcingCost')" style="text-align:right">外注費<i class="sort-icon"></i></th>
+        <th onclick="sortBy('profit')" style="text-align:right">利益額<i class="sort-icon"></i></th>
+        <th onclick="sortBy('profitRate')" style="text-align:right">利益率<i class="sort-icon"></i></th>
+        <th onclick="sortBy('targetSellingPrice')" style="text-align:right" title="仕入総額÷0.667（利益率25%超え目安）">目標販売額<i class="sort-icon"></i></th>
+        <th>メモ</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 入力モーダル -->
+<div class="modal-bg hidden" id="modalBg" onclick="bgClick(event)">
+  <div class="modal">
+    <div class="mh">
+      <h2 id="modalTitle">新規追加</h2>
+      <button class="xbtn" onclick="closeModal()">×</button>
+    </div>
+    <div class="mb">
+      <div id="lotBanner" class="lot-banner" style="display:none"></div>
+
+      <div class="section-title">基本情報</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="req">ロット</label>
+          <input type="text" id="fLotIn" placeholder="例: eco12345" oninput="onLotIn()">
+        </div>
+        <div class="form-group">
+          <label>ID（自動）</label>
+          <input type="text" id="fId" readonly placeholder="ロット入力で自動生成">
+        </div>
+        <div class="form-group">
+          <label class="req">ステータス</label>
+          <select id="fStat">
+            <option>仕入中</option><option>出品中</option><option>売却済</option><option>返品</option><option>廃棄</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="req">商品名</label>
+          <input type="text" id="fName" placeholder="商品名を入力">
+        </div>
+        <div class="form-group">
+          <label>カテゴリ</label>
+          <select id="fCatIn">
+            <option value="">選択してください</option>
+            <optgroup label="バッグ・財布・小物">
+              <option>バッグ</option>
+              <option>財布・小物</option>
+              <option>ポーチ・ケース</option>
+            </optgroup>
+            <optgroup label="シューズ">
+              <option>スニーカー</option>
+              <option>パンプス・ヒール</option>
+              <option>ブーツ</option>
+              <option>サンダル</option>
+              <option>その他シューズ</option>
+            </optgroup>
+            <optgroup label="衣類">
+              <option>トップス</option>
+              <option>アウター・ジャケット</option>
+              <option>パンツ・スカート</option>
+              <option>ワンピース・スーツ</option>
+            </optgroup>
+            <optgroup label="アクセサリー・時計">
+              <option>時計</option>
+              <option>ジュエリー・アクセサリー</option>
+              <option>サングラス・メガネ</option>
+              <option>帽子・ベルト</option>
+            </optgroup>
+            <optgroup label="その他">
+              <option>家電・ガジェット</option>
+              <option>スポーツ・アウトドア</option>
+              <option>本・DVD・CD</option>
+              <option>おもちゃ・ゲーム</option>
+              <option>インテリア・雑貨</option>
+              <option>その他</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>コンディション</label>
+          <select id="fCond">
+            <option value="">選択してください</option>
+            <option value="N">N：新品・未使用</option>
+            <option value="A">A：未使用に近い（ほぼ新品）</option>
+            <option value="B">B：目立った傷や汚れなし（良品）</option>
+            <option value="C">C：やや傷・汚れあり（通常使用感）</option>
+            <option value="D">D：傷・汚れあり（使用感あり）</option>
+            <option value="E">E：目立つ傷・汚れあり（訳あり）</option>
+            <option value="F">F：大きなダメージあり（ジャンク）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>仕入先</label>
+          <select id="fSupplier">
+            <option value="">選択してください</option>
+            <optgroup label="リサイクルショップ">
+              <option>エコオク</option>
+              <option>セカンドストリート（セカスト）</option>
+              <option>トレジャーファクトリー（トレファク）</option>
+              <option>ハードオフ</option>
+              <option>オフハウス</option>
+              <option>ホームオフ</option>
+              <option>ファッションオフ</option>
+              <option>ブックオフ</option>
+              <option>ゲオ</option>
+              <option>ジャンブルストア</option>
+              <option>リサイクルマート</option>
+              <option>まんだらけ</option>
+              <option>駿河屋</option>
+            </optgroup>
+            <optgroup label="フリマ・オークション">
+              <option>メルカリ</option>
+              <option>ラクマ</option>
+              <option>ヤフオク</option>
+              <option>PayPayフリマ</option>
+              <option>ジモティー</option>
+            </optgroup>
+            <optgroup label="その他">
+              <option>店舗買取</option>
+              <option>個人仕入れ</option>
+              <option>その他</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="req">仕入日</label>
+          <input type="date" id="fPurDate">
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:18px">仕入れ情報</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>ロット合計額（円）<span style="font-weight:400;font-size:.68rem"> ※ロット全体の合計</span></label>
+          <input type="number" id="fLotTotal" placeholder="ロット全体の合計金額" min="0" oninput="onLotTotal()">
+        </div>
+        <div class="form-group">
+          <label>仕入金額（自動 / 点数で分割）</label>
+          <input type="number" id="fPurAmt" readonly placeholder="ロット合計÷点数">
+        </div>
+        <div class="form-group">
+          <label>仕入送料（円）</label>
+          <input type="number" id="fPurShip" placeholder="0" min="0" oninput="calc()">
+        </div>
+        <div class="form-group">
+          <label>仕入総額（自動計算）</label>
+          <input type="number" id="fTotalCost" readonly placeholder="仕入金額＋仕入送料">
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:18px">売却情報</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>売却日</label>
+          <input type="date" id="fSaleDate" onchange="calc()">
+        </div>
+        <div class="form-group">
+          <label>売却月（自動）</label>
+          <input type="text" id="fSaleMonth" readonly placeholder="売却日から自動">
+        </div>
+        <div class="form-group">
+          <label>売上（円）</label>
+          <input type="number" id="fRev" placeholder="0" min="0" oninput="calc()">
+        </div>
+        <div class="form-group">
+          <label>販売プラットフォーム・手数料率</label>
+          <div class="fee-toggle">
+            <label><input type="radio" name="feePct" value="0.1" onchange="calc()" checked> メルカリ(10%)</label>
+            <label><input type="radio" name="feePct" value="0.088" onchange="calc()"> ヤフオク(8.8%)</label>
+            <label><input type="radio" name="feePct" value="0.06" onchange="calc()"> ラクマ(6%)</label>
+            <label><input type="radio" name="feePct" value="0.1" onchange="calc()"> PayPay(10%)</label>
+          </div>
+          <div class="fee-note">※手数料率は変更になる場合があります</div>
+        </div>
+        <div class="form-group">
+          <label>販売手数料（自動計算）</label>
+          <input type="number" id="fFee" readonly>
+        </div>
+        <div class="form-group">
+          <label>入金額（自動計算）</label>
+          <input type="number" id="fReceived" readonly>
+        </div>
+        <div class="form-group">
+          <label>発送送料（円）</label>
+          <input type="number" id="fShipCost" placeholder="0" min="0" oninput="calc()">
+        </div>
+        <div class="form-group">
+          <label>外注費（円）</label>
+          <input type="number" id="fOut" placeholder="0" min="0" oninput="calc()">
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:18px">損益</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>利益額（自動計算）</label>
+          <input type="number" id="fProfit" readonly>
+        </div>
+        <div class="form-group">
+          <label>利益率（自動計算）</label>
+          <input type="text" id="fProfitRate" readonly>
+        </div>
+        <div class="form-group">
+          <label>目標販売額（利益率25%超え目安）</label>
+          <input type="number" id="fTarget" readonly>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:18px">メモ</div>
+      <div class="form-group fw">
+        <textarea id="fMemo" rows="3" placeholder="備考・メモを入力..."></textarea>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveItem()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- JSONインポートモーダル -->
+<div class="modal-bg hidden" id="importModalBg" onclick="importBgClick(event)">
+  <div class="modal" style="max-width:560px">
+    <div class="mh">
+      <h2>📥 JSONインポート</h2>
+      <button class="xbtn" onclick="closeImportModal()">×</button>
+    </div>
+    <div class="mb">
+      <p style="font-size:.82rem;margin-bottom:12px;color:var(--muted)">バックアップしたJSONファイルの内容を貼り付けるか、ファイルを選択してください。<br>⚠️ 現在のデータに<strong>追加</strong>されます（上書きではありません）。</p>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>JSONファイルを選択</label>
+        <input type="file" id="importFile" accept=".json" onchange="loadImportFile()" style="padding:4px">
+      </div>
+      <div class="form-group">
+        <label>または直接貼り付け</label>
+        <textarea class="json-area" id="importText" placeholder='[{"id":"eco-xxx-1", ...}]'></textarea>
+      </div>
+      <div id="importMsg" style="font-size:.8rem;margin-top:8px;"></div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-secondary" onclick="closeImportModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="doImport()">インポート実行</button>
+    </div>
+  </div>
+</div>
+
+<!-- 分析モーダル -->
+<div class="modal-bg hidden" id="anaBg" onclick="if(event.target===this)closeAnalysis()">
+  <div class="modal" style="max-width:820px">
+    <div class="mh">
+      <h2>📊 分析レポート</h2>
+      <button class="xbtn" onclick="closeAnalysis()">×</button>
+    </div>
+    <div class="mb">
+      <div class="ana-tabs">
+        <button class="ana-tab active" onclick="switchTab('cat')">カテゴリ別集計</button>
+        <button class="ana-tab" onclick="switchTab('chart')">月次グラフ</button>
+      </div>
+      <!-- カテゴリ別集計 -->
+      <div class="ana-panel active" id="panelCat">
+        <div id="catTable"></div>
+      </div>
+      <!-- 月次グラフ -->
+      <div class="ana-panel" id="panelChart">
+        <div class="bar-legend">
+          <span><i style="background:#2563eb"></i>仕入額</span>
+          <span><i style="background:#16a34a"></i>利益額</span>
+        </div>
+        <div class="chart-wrap">
+          <div class="bar-chart" id="barChart"></div>
+        </div>
+        <div id="chartTable" style="margin-top:18px"></div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-secondary" onclick="closeAnalysis()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let items = [], editId = null, sk = 'id', sd = 1;
+
+function load() {
+  try { items = JSON.parse(localStorage.getItem('daichou-v2') || '[]'); } catch { items = []; }
+}
+function save() { localStorage.setItem('daichou-v2', JSON.stringify(items)); }
+
+// ── Calculations ─────────────────────────────────────────────
+function getFeePct() {
+  const r = document.querySelector('input[name="feePct"]:checked');
+  return r ? parseFloat(r.value) : 0.1;
+}
+
+function calcItem(it) {
+  const pa = it.purchaseAmount || 0, ps = it.purchaseShipping || 0;
+  const rev = it.revenue || 0, sc = it.shippingCost || 0, oc = it.outsourcingCost || 0;
+  const feePct = it.feePct || 0.1;
+  it.totalPurchaseCost = pa + ps;
+  it.salesFee = Math.round(rev * feePct);
+  it.receivedAmount = rev - it.salesFee;
+  it.profit = it.receivedAmount - it.totalPurchaseCost - sc - oc;
+  it.profitRate = rev > 0 ? (it.profit / rev) * 100 : 0;
+  it.saleMonth = it.saleDate ? it.saleDate.slice(0, 7) : '';
+  const costs = it.totalPurchaseCost + sc + oc;
+  // 目標販売額：利益率25%目安 → costs / (1 - 0.25 - feePct) ただし簡易版 costs / 0.667
+  it.targetSellingPrice = costs > 0 ? Math.ceil(costs / (1 - 0.25 - feePct)) : 0;
+  return it;
+}
+
+function updateLot(lot) {
+  const ls = items.filter(i => i.lot === lot);
+  if (!ls.length) return;
+  const total = ls[0].lotTotal || 0;
+  const per = ls.length > 0 ? Math.round(total / ls.length) : 0;
+  ls.forEach(i => { i.purchaseAmount = per; calcItem(i); });
+}
+
+// ── Modal ─────────────────────────────────────────────────────
+function openModal(id = null) {
+  editId = id;
+  clearForm();
+  document.getElementById('modalTitle').textContent = id ? '編集' : '新規追加';
+  if (id) {
+    const it = items.find(i => i.id === id);
+    if (it) fillForm(it);
+  } else {
+    document.getElementById('fPurDate').value = new Date().toISOString().slice(0, 10);
+  }
+  document.getElementById('modalBg').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('modalBg').classList.add('hidden'); editId = null; }
+function bgClick(e) { if (e.target === document.getElementById('modalBg')) closeModal(); }
+
+function clearForm() {
+  ['fLotIn','fId','fName','fMemo'].forEach(id => $$(id).value = '');
+  ['fLotTotal','fPurAmt','fPurShip','fTotalCost','fRev','fFee','fReceived',
+   'fShipCost','fOut','fProfit','fProfitRate','fTarget','fSaleMonth'].forEach(id => $$(id).value = '');
+  $('fPurDate').value = ''; $('fSaleDate').value = '';
+  $('fStat').value = '仕入中'; $('fCatIn').value = ''; $('fCond').value = '';
+  $('fSupplier').value = '';
+  $('lotBanner').style.display = 'none';
+  // 手数料デフォルトをメルカリに戻す
+  const r = document.querySelector('input[name="feePct"][value="0.1"]');
+  if (r) r.checked = true;
+}
+
+function fillForm(it) {
+  $('fLotIn').value = it.lot || ''; $('fId').value = it.id || '';
+  $('fStat').value = it.status || '仕入中'; $('fName').value = it.productName || '';
+  $('fCatIn').value = it.category || ''; $('fCond').value = it.condition || '';
+  $('fSupplier').value = it.supplier || ''; $('fPurDate').value = it.purchaseDate || '';
+  $('fLotTotal').value = it.lotTotal || ''; $('fPurAmt').value = it.purchaseAmount || '';
+  $('fPurShip').value = it.purchaseShipping || ''; $('fTotalCost').value = it.totalPurchaseCost || '';
+  $('fSaleDate').value = it.saleDate || ''; $('fSaleMonth').value = it.saleMonth || '';
+  $('fRev').value = it.revenue || ''; $('fFee').value = it.salesFee || '';
+  $('fReceived').value = it.receivedAmount || ''; $('fShipCost').value = it.shippingCost || '';
+  $('fOut').value = it.outsourcingCost || ''; $('fProfit').value = it.profit || '';
+  $('fProfitRate').value = it.revenue > 0 ? it.profitRate.toFixed(1) + '%' : '';
+  $('fTarget').value = it.targetSellingPrice || ''; $('fMemo').value = it.memo || '';
+  // 手数料率ラジオ復元
+  const feePct = it.feePct || 0.1;
+  const r = document.querySelector(`input[name="feePct"][value="${feePct}"]`);
+  if (r) r.checked = true;
+}
+
+function $(id) { return document.getElementById(id); }
+function $$(id) { return document.getElementById(id); }
+function fv(id) { return parseFloat($$(id).value) || 0; }
+
+// ── Lot input handler ─────────────────────────────────────────
+function onLotIn() {
+  const lot = $('fLotIn').value.trim();
+  if (!lot) { $('fId').value = ''; $('lotBanner').style.display = 'none'; return; }
+  const existing = items.filter(i => i.lot === lot);
+  if (editId) {
+    const it = items.find(i => i.id === editId);
+    if (it) $('fId').value = it.id;
+    return;
+  }
+  $('fId').value = `${lot}-${existing.length + 1}`;
+  if (existing.length > 0) {
+    const first = existing[0];
+    $('fPurDate').value = first.purchaseDate || '';
+    $('fLotTotal').value = first.lotTotal || '';
+    $('fSupplier').value = first.supplier || '';
+    const b = $('lotBanner');
+    b.style.display = '';
+    b.textContent = `既存ロット "${lot}" に ${existing.length} 件登録済み（ID: ${existing.map(i => i.id).join('、')}）。仕入日・ロット合計額は共有されます。`;
+    onLotTotal();
+  } else {
+    $('lotBanner').style.display = 'none';
+  }
+}
+
+function onLotTotal() {
+  const lot = $('fLotIn').value.trim();
+  const total = fv('fLotTotal');
+  if (!lot) return;
+  const existing = items.filter(i => i.lot === lot);
+  const count = editId ? existing.length : existing.length + 1;
+  const per = count > 0 ? Math.round(total / count) : total;
+  $('fPurAmt').value = per || '';
+  calc();
+}
+
+function calc() {
+  const pa = fv('fPurAmt'), ps = fv('fPurShip');
+  const rev = fv('fRev'), sc = fv('fShipCost'), oc = fv('fOut');
+  const saleDate = $('fSaleDate').value;
+  const feePct = getFeePct();
+  const totalCost = pa + ps;
+  const fee = Math.round(rev * feePct);
+  const received = rev - fee;
+  const profit = received - totalCost - sc - oc;
+  const rate = rev > 0 ? (profit / rev) * 100 : 0;
+  const costs = totalCost + sc + oc;
+  const target = costs > 0 ? Math.ceil(costs / (1 - 0.25 - feePct)) : 0;
+  $('fTotalCost').value = totalCost || '';
+  $('fFee').value = fee || '';
+  $('fReceived').value = received || '';
+  $('fProfit').value = profit || '';
+  $('fProfitRate').value = rev > 0 ? rate.toFixed(1) + '%' : '';
+  $('fSaleMonth').value = saleDate ? saleDate.slice(0, 7) : '';
+  $('fTarget').value = target || '';
+}
+
+// ── Save ──────────────────────────────────────────────────────
+function saveItem() {
+  const lot = $('fLotIn').value.trim();
+  const name = $('fName').value.trim();
+  if (!lot) { alert('ロットを入力してください'); return; }
+  if (!name) { alert('商品名を入力してください'); return; }
+
+  const lotTotal = fv('fLotTotal');
+  const purchaseShipping = fv('fPurShip');
+  const revenue = fv('fRev');
+  const shippingCost = fv('fShipCost');
+  const outsourcingCost = fv('fOut');
+  const purchaseDate = $('fPurDate').value;
+  const feePct = getFeePct();
+
+  if (editId) {
+    const idx = items.findIndex(i => i.id === editId);
+    if (idx >= 0) {
+      const oldLot = items[idx].lot;
+      items[idx] = { ...items[idx], lot, status: $('fStat').value, productName: name,
+        category: $('fCatIn').value, condition: $('fCond').value, supplier: $('fSupplier').value,
+        purchaseDate, lotTotal, purchaseShipping, revenue, shippingCost, outsourcingCost,
+        feePct, saleDate: $('fSaleDate').value, memo: $('fMemo').value };
+      items.filter(i => i.lot === lot).forEach(i => { i.lotTotal = lotTotal; i.purchaseDate = purchaseDate; });
+      updateLot(lot);
+      if (oldLot !== lot) updateLot(oldLot);
+    }
+  } else {
+    const existing = items.filter(i => i.lot === lot);
+    existing.forEach(i => { i.lotTotal = lotTotal; i.purchaseDate = purchaseDate; });
+    const newItem = { id: `${lot}-${existing.length + 1}`, lot, status: $('fStat').value,
+      productName: name, category: $('fCatIn').value, condition: $('fCond').value,
+      supplier: $('fSupplier').value, purchaseDate, lotTotal, purchaseAmount: 0,
+      purchaseShipping, totalPurchaseCost: 0, revenue, salesFee: 0, receivedAmount: 0,
+      shippingCost, outsourcingCost, profit: 0, profitRate: 0, feePct,
+      saleDate: $('fSaleDate').value, saleMonth: '', targetSellingPrice: 0,
+      memo: $('fMemo').value };
+    items.push(newItem);
+    updateLot(lot);
+  }
+
+  save(); renderStats(); render(); closeModal();
+}
+
+// ── Delete ────────────────────────────────────────────────────
+function deleteItem(id) {
+  if (!confirm(`ID: ${id} を削除しますか？`)) return;
+  const lot = items.find(i => i.id === id)?.lot;
+  items = items.filter(i => i.id !== id);
+  if (lot) {
+    const ls = items.filter(i => i.lot === lot);
+    ls.forEach((it, idx) => { it.id = `${lot}-${idx + 1}`; });
+    updateLot(lot);
+  }
+  save(); renderStats(); render();
+}
+
+// ── Period selector ───────────────────────────────────────────
+let activePeriod = { type: 'all', year: null, month: null };
+
+function buildPeriodUI() {
+  // データから年一覧を抽出
+  const years = [...new Set(items.map(i => i.purchaseDate ? i.purchaseDate.slice(0,4) : null).filter(Boolean))].sort();
+  // 年ボタン
+  $('yearBtns').innerHTML = years.map(y =>
+    `<button class="period-btn${activePeriod.type==='year'&&activePeriod.year===y?' active':''}" onclick="setPeriod('year','${y}')">${y}年</button>`
+  ).join('');
+  // 月次用年セレクト
+  const pySel = $('periodYear');
+  const curPY = pySel.value;
+  pySel.innerHTML = '<option value="">年を選択</option>' + years.map(y => `<option value="${y}"${y===curPY?'selected':''}>${y}年</option>`).join('');
+  if (activePeriod.type === 'month' && activePeriod.year) {
+    pySel.value = activePeriod.year;
+    updateMonthBtns();
+  }
+}
+
+function updateMonthBtns() {
+  const y = $('periodYear').value;
+  if (!y) { $('monthBtns').innerHTML = ''; return; }
+  const months = [...new Set(
+    items.filter(i => i.purchaseDate && i.purchaseDate.startsWith(y))
+         .map(i => i.purchaseDate.slice(5,7))
+  )].sort();
+  $('monthBtns').innerHTML = months.map(m =>
+    `<button class="period-btn${activePeriod.type==='month'&&activePeriod.year===y&&activePeriod.month===m?' active':''}" onclick="setPeriod('month','${y}','${m}')">${parseInt(m)}月</button>`
+  ).join('');
+}
+
+function setPeriod(type, year=null, month=null) {
+  activePeriod = { type, year, month };
+  // 全ボタンのactiveを外す
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  // 該当ボタンにactive付与
+  if (type === 'all') {
+    document.querySelector('.period-btn[onclick="setPeriod(\'all\')"]')?.classList.add('active');
+    $('monthBtns').innerHTML = '';
+    $('periodYear').value = '';
+  }
+  buildPeriodUI();
+  renderStats();
+}
+
+function getFilteredItems() {
+  const { type, year, month } = activePeriod;
+  if (type === 'all') return items;
+  return items.filter(i => {
+    const d = i.purchaseDate || '';
+    if (type === 'year') return d.startsWith(year);
+    if (type === 'month') return d.startsWith(`${year}-${month}`);
+    return true;
+  });
+}
+
+function getPeriodLabel() {
+  const { type, year, month } = activePeriod;
+  if (type === 'all') return '全期間';
+  if (type === 'year') return `${year}年`;
+  if (type === 'month') return `${year}年${parseInt(month)}月`;
+  return '';
+}
+
+// ── Stats ─────────────────────────────────────────────────────
+function renderStats() {
+  const fi = getFilteredItems();
+  const n = fi.length;
+  const cost = fi.reduce((s,i) => s+(i.totalPurchaseCost||0),0);
+  const rev  = fi.reduce((s,i) => s+(i.revenue||0),0);
+  const profit = fi.reduce((s,i) => s+(i.profit||0),0);
+  const sold = fi.filter(i => i.status === '売却済');
+  const avgR = sold.length ? sold.reduce((s,i) => s+(i.profitRate||0),0)/sold.length : 0;
+  const stock = items.filter(i => ['仕入中','出品中'].includes(i.status)); // 在庫は常に全体
+  const sv = stock.reduce((s,i) => s+(i.totalPurchaseCost||0),0);
+  const label = getPeriodLabel();
+  $('statsGrid').innerHTML = [
+    [`商品数（${label}）`, `${n} 件`, ''],
+    [`仕入額（${label}）`, `¥${cost.toLocaleString()}`, ''],
+    [`売上（${label}）`, `¥${rev.toLocaleString()}`, ''],
+    [`利益（${label}）`, `¥${profit.toLocaleString()}`, profit>=0?'pos':'neg'],
+    ['平均利益率(売却済)', `${avgR.toFixed(1)}%`, avgR>=25?'pos':avgR>=0?'':'neg'],
+    ['在庫評価額(全体)', `¥${sv.toLocaleString()}`, ''],
+  ].map(([l,v,c]) => `<div class="stat-card"><div class="stat-label">${l}</div><div class="stat-value ${c}">${v}</div></div>`).join('');
+}
+function sum(k) { return items.reduce((s,i) => s+(i[k]||0),0); }
+
+// ── Render table ──────────────────────────────────────────────
+const STATUS_BADGE = { '仕入中':'b-blue','出品中':'b-yellow','売却済':'b-green','返品':'b-red','廃棄':'b-gray' };
+const COND_LABEL = { N:'新品', A:'A', B:'B', C:'C', D:'D', E:'E', F:'F' };
+
+function render() {
+  const s = $('fSearch').value.toLowerCase();
+  const sf = $('fStatus').value, cf = $('fCat').value;
+  const lf = $('fLot').value.toLowerCase();
+  const df = $('fFrom').value, dt = $('fTo').value;
+
+  let data = items.filter(it => {
+    if (s && !['productName','lot','id','memo','supplier'].map(k => (it[k]||'')).join(' ').toLowerCase().includes(s)) return false;
+    if (sf && it.status !== sf) return false;
+    if (cf && it.category !== cf) return false;
+    if (lf && !(it.lot||'').toLowerCase().includes(lf)) return false;
+    if (df && it.purchaseDate && it.purchaseDate < df) return false;
+    if (dt && it.purchaseDate && it.purchaseDate > dt) return false;
+    return true;
+  });
+
+  data.sort((a, b) => {
+    const av = a[sk] ?? '', bv = b[sk] ?? '';
+    if (typeof av === 'number') return (av - bv) * sd;
+    return String(av).localeCompare(String(bv), 'ja') * sd;
+  });
+
+  // ヘッダーの▲▼更新
+  document.querySelectorAll('#theadRow th').forEach(th => {
+    th.classList.remove('sort-asc','sort-desc');
+  });
+  // onclick属性からキーを特定してクラス付与
+  document.querySelectorAll('#theadRow th[onclick]').forEach(th => {
+    const m = th.getAttribute('onclick').match(/sortBy\('(.+?)'\)/);
+    if (m && m[1] === sk) {
+      th.classList.add(sd === 1 ? 'sort-asc' : 'sort-desc');
+    }
+  });
+
+  if (!data.length) {
+    $('tbody').innerHTML = `<tr><td colspan="25"><div class="empty"><h3>データがありません</h3><p>「新規追加」から商品を登録してください</p></div></td></tr>`;
+    return;
+  }
+
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  $('tbody').innerHTML = data.map(it => {
+    const pr = it.profitRate || 0;
+    const pc = pr >= 25 ? 'ph' : pr >= 0 ? 'pm' : 'pl';
+    const condKey = it.condition || '';
+    const condBadge = condKey ? `<span class="badge cond-${condKey}">${COND_LABEL[condKey]||condKey}</span>` : '-';
+    // 滞留日数（在庫・出品中のみ）
+    let stayCell = '-';
+    const isStock = ['仕入中','出品中'].includes(it.status);
+    let stayDays = null;
+    if (isStock && it.purchaseDate) {
+      const pd = new Date(it.purchaseDate); pd.setHours(0,0,0,0);
+      stayDays = Math.floor((today - pd) / 86400000);
+      it.stayDays = stayDays;
+      const cls = stayDays <= 30 ? 'days-ok' : stayDays <= 60 ? 'days-warn' : 'days-danger';
+      stayCell = `<span class="${cls}">${stayDays}日</span>`;
+    } else {
+      it.stayDays = it.status === '売却済' ? -1 : 9999;
+    }
+    return `<tr>
+      <td style="white-space:nowrap">
+        <button class="btn btn-primary btn-sm" onclick="openModal('${esc(it.id)}')">編集</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItem('${esc(it.id)}')" style="margin-left:4px">削除</button>
+      </td>
+      <td><strong>${esc(it.id)}</strong></td>
+      <td>${esc(it.lot)}</td>
+      <td><span class="badge ${STATUS_BADGE[it.status]||'b-gray'}">${esc(it.status)}</span></td>
+      <td style="text-align:center">${stayCell}</td>
+      <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis" title="${esc(it.productName)}">${esc(it.productName)}</td>
+      <td>${esc(it.category||'-')}</td>
+      <td>${condBadge}</td>
+      <td>${esc(it.supplier||'-')}</td>
+      <td>${it.purchaseDate||'-'}</td>
+      <td style="text-align:right">${fm(it.lotTotal)}</td>
+      <td style="text-align:right">${fm(it.purchaseAmount)}</td>
+      <td style="text-align:right">${fm(it.purchaseShipping)}</td>
+      <td style="text-align:right"><strong>${fm(it.totalPurchaseCost)}</strong></td>
+      <td>${it.saleDate||'-'}</td>
+      <td>${it.saleMonth||'-'}</td>
+      <td style="text-align:right">${fm(it.revenue)}</td>
+      <td style="text-align:right">${fm(it.salesFee)}</td>
+      <td style="text-align:right">${fm(it.receivedAmount)}</td>
+      <td style="text-align:right">${fm(it.shippingCost)}</td>
+      <td style="text-align:right">${fm(it.outsourcingCost)}</td>
+      <td style="text-align:right;font-weight:600;color:${it.profit>=0?'#16a34a':'#dc2626'}">${fm(it.profit)}</td>
+      <td style="text-align:right" class="${pc}">${it.revenue>0?fr(it.profitRate):'-'}</td>
+      <td style="text-align:right">${fm(it.targetSellingPrice)}</td>
+      <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis" title="${esc(it.memo||'')}">${esc(it.memo||'-')}</td>
+    </tr>`;
+  }).join('');
+}
+
+function fm(n) { return (n===null||n===undefined||n===''||isNaN(n)) ? '-' : '¥'+Math.round(n).toLocaleString(); }
+function fr(n) { return (n===null||isNaN(n)) ? '-' : n.toFixed(1)+'%'; }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── Sort ──────────────────────────────────────────────────────
+function sortBy(key) { if (sk === key) sd *= -1; else { sk = key; sd = 1; } render(); }
+
+// ── Filters ───────────────────────────────────────────────────
+function clearFilters() {
+  ['fSearch','fLot','fFrom','fTo'].forEach(id => $$(id).value = '');
+  $('fStatus').value = ''; $('fCat').value = '';
+  render();
+}
+
+// ── CSV Export ────────────────────────────────────────────────
+function exportCSV() {
+  const H = ['ID','ロット','ステータス','商品名','カテゴリ','コンディション','仕入先','仕入日',
+    'ロット合計額','仕入金額','仕入送料','仕入総額','売却日','売却月','売上','販売手数料',
+    '入金額','発送送料','外注費','利益額','利益率','目標販売額','メモ'];
+  const rows = items.map(i => [
+    i.id, i.lot, i.status, i.productName, i.category, i.condition, i.supplier, i.purchaseDate,
+    i.lotTotal, i.purchaseAmount, i.purchaseShipping, i.totalPurchaseCost,
+    i.saleDate, i.saleMonth, i.revenue, i.salesFee,
+    i.receivedAmount, i.shippingCost, i.outsourcingCost, i.profit,
+    i.revenue > 0 ? i.profitRate.toFixed(1)+'%' : '', i.targetSellingPrice, i.memo
+  ].map(v => `"${String(v??'').replace(/"/g,'""')}"`));
+  const csv = '\uFEFF' + [H.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8;'}));
+  a.download = `仕入れ台帳_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ── JSON Export ───────────────────────────────────────────────
+function exportJSON() {
+  const json = JSON.stringify(items, null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([json], {type:'application/json;charset=utf-8;'}));
+  a.download = `仕入れ台帳バックアップ_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+// ── JSON Import ───────────────────────────────────────────────
+function openImportModal() {
+  $('importText').value = '';
+  $('importFile').value = '';
+  $('importMsg').textContent = '';
+  $('importModalBg').classList.remove('hidden');
+}
+function closeImportModal() { $('importModalBg').classList.add('hidden'); }
+function importBgClick(e) { if (e.target === $('importModalBg')) closeImportModal(); }
+
+function loadImportFile() {
+  const file = $('importFile').files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { $('importText').value = e.target.result; };
+  reader.readAsText(file, 'utf-8');
+}
+
+function doImport() {
+  const msg = $('importMsg');
+  try {
+    const raw = $('importText').value.trim();
+    if (!raw) { msg.style.color='#dc2626'; msg.textContent = 'データが入力されていません'; return; }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) { msg.style.color='#dc2626'; msg.textContent = 'JSONの形式が正しくありません（配列が必要です）'; return; }
+    // 既存IDと重複しないものだけ追加
+    const existingIds = new Set(items.map(i => i.id));
+    const toAdd = parsed.filter(i => i.id && !existingIds.has(i.id));
+    const skipped = parsed.length - toAdd.length;
+    items = [...items, ...toAdd];
+    save(); renderStats(); render();
+    msg.style.color = '#16a34a';
+    msg.textContent = `✅ ${toAdd.length} 件をインポートしました${skipped > 0 ? `（${skipped} 件はID重複のためスキップ）` : ''}`;
+    setTimeout(() => closeImportModal(), 1500);
+  } catch(e) {
+    msg.style.color='#dc2626';
+    msg.textContent = 'JSONの解析に失敗しました: ' + e.message;
+  }
+}
+
+// ── Analysis ──────────────────────────────────────────────────
+function openAnalysis() {
+  $('anaBg').classList.remove('hidden');
+  switchTab('cat');
+}
+function closeAnalysis() { $('anaBg').classList.add('hidden'); }
+
+function switchTab(t) {
+  document.querySelectorAll('.ana-tab').forEach((el,i) => el.classList.toggle('active', (i===0&&t==='cat')||(i===1&&t==='chart')));
+  $('panelCat').classList.toggle('active', t==='cat');
+  $('panelChart').classList.toggle('active', t==='chart');
+  if (t==='cat') renderCatTable();
+  if (t==='chart') renderChart();
+}
+
+function renderCatTable() {
+  const map = {};
+  items.forEach(it => {
+    const cat = it.category || '未分類';
+    if (!map[cat]) map[cat] = { count:0, cost:0, rev:0, profit:0, sold:0 };
+    map[cat].count++;
+    map[cat].cost += it.totalPurchaseCost || 0;
+    if (it.status === '売却済') {
+      map[cat].rev    += it.revenue || 0;
+      map[cat].profit += it.profit  || 0;
+      map[cat].sold++;
+    }
+  });
+  const rows = Object.entries(map).sort((a,b) => b[1].profit - a[1].profit);
+  $('catTable').innerHTML = `
+    <table class="rank-table">
+      <thead><tr>
+        <th>カテゴリ</th>
+        <th style="text-align:right">商品数</th>
+        <th style="text-align:right">売却済</th>
+        <th style="text-align:right">仕入総額</th>
+        <th style="text-align:right">売上合計</th>
+        <th style="text-align:right">利益合計</th>
+        <th style="text-align:right">平均利益率</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(([cat,d]) => {
+          const rate = d.rev > 0 ? (d.profit/d.rev*100).toFixed(1) : '-';
+          const rc = typeof rate==='string'&&rate!=='-' ? (parseFloat(rate)>=25?'pos':parseFloat(rate)>=0?'':'neg') : '';
+          return `<tr>
+            <td><strong>${esc(cat)}</strong></td>
+            <td style="text-align:right">${d.count}件</td>
+            <td style="text-align:right">${d.sold}件</td>
+            <td style="text-align:right">${fm(d.cost)}</td>
+            <td style="text-align:right">${d.rev>0?fm(d.rev):'-'}</td>
+            <td style="text-align:right;font-weight:700;color:${d.profit>=0?'#16a34a':'#dc2626'}">${d.sold>0?fm(d.profit):'-'}</td>
+            <td style="text-align:right" class="${rc}">${rate!=='-'?rate+'%':'-'}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderChart() {
+  // 月別集計（purchaseDate基準）
+  const map = {};
+  items.forEach(it => {
+    const ym = (it.purchaseDate||'').slice(0,7);
+    if (!ym) return;
+    if (!map[ym]) map[ym] = { cost:0, profit:0, rev:0 };
+    map[ym].cost   += it.totalPurchaseCost || 0;
+    map[ym].profit += it.profit || 0;
+    map[ym].rev    += it.revenue || 0;
+  });
+  const months = Object.keys(map).sort();
+  if (!months.length) { $('barChart').innerHTML='<p style="color:var(--muted);padding:20px">データがありません</p>'; return; }
+
+  const maxCost = Math.max(...months.map(m=>map[m].cost), 1);
+  const H = 160; // グラフ高さpx
+
+  $('barChart').innerHTML = months.map(m => {
+    const d = map[m];
+    const hCost   = Math.max(Math.round(d.cost/maxCost*H), 2);
+    const hProfit = d.profit > 0 ? Math.max(Math.round(d.profit/maxCost*H), 2) : 0;
+    const label = m.slice(0,4)===(months[0].slice(0,4)) ? `${parseInt(m.slice(5))}月` : m.replace('-','/');
+    return `<div class="bar-col">
+      <div class="bar-group" style="height:${H}px;align-items:flex-end">
+        <div class="bar" style="width:18px;height:${hCost}px;background:#2563eb" title="仕入額 ${fm(d.cost)}"></div>
+        <div class="bar" style="width:18px;height:${hProfit}px;background:#16a34a" title="利益 ${fm(d.profit)}"></div>
+      </div>
+      <div class="bar-label">${label}</div>
+    </div>`;
+  }).join('');
+
+  // 月次テーブル
+  $('chartTable').innerHTML = `
+    <table class="rank-table">
+      <thead><tr>
+        <th>年月</th>
+        <th style="text-align:right">仕入額</th>
+        <th style="text-align:right">売上</th>
+        <th style="text-align:right">利益</th>
+        <th style="text-align:right">利益率</th>
+      </tr></thead>
+      <tbody>
+        ${months.map(m => {
+          const d = map[m];
+          const rate = d.rev>0 ? (d.profit/d.rev*100).toFixed(1)+'%' : '-';
+          const rc = d.rev>0 ? (d.profit/d.rev*100>=25?'pos':d.profit>=0?'':'neg') : '';
+          return `<tr>
+            <td>${m}</td>
+            <td style="text-align:right">${fm(d.cost)}</td>
+            <td style="text-align:right">${d.rev>0?fm(d.rev):'-'}</td>
+            <td style="text-align:right;font-weight:700;color:${d.profit>=0?'#16a34a':'#dc2626'}">${d.profit!==0?fm(d.profit):'-'}</td>
+            <td style="text-align:right" class="${rc}">${rate}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── Init ──────────────────────────────────────────────────────
+load(); buildPeriodUI(); renderStats(); render();
+</script>
+</body>
+</html>
